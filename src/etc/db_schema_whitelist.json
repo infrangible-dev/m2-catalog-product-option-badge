@@ -1,0 +1,12 @@
+{
+    "catalog_product_option": {
+        "column": {
+            "badge": true
+        }
+    },
+    "catalog_product_option_type_value": {
+        "column": {
+            "badge": true
+        }
+    }
+}

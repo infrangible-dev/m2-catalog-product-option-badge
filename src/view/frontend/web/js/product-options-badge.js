@@ -1,253 +1,156 @@
 /**
  * @author      Andreas Knollmann
- * @copyright   Copyright (c) 2014-2025 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
  */
 
 define([
     'jquery',
-    'domReady',
     'priceUtils'
-], function ($, domReady, utils) {
+], function ($, priceUtils) {
     'use strict';
 
-    const globalOptions = {
-        config: {},
-        parentSelector: '.column.main',
-        galleryPlaceholderSelector: '[data-gallery-role=gallery-placeholder]',
-        galleryLoadedEventName: 'gallery:loaded amasty_gallery:loaded',
-        galleryIdentifier: [
-            '.gallery-placeholder .fotorama .fotorama__stage .fotorama__stage__shaft',
-            '.gallery-placeholder #amasty-gallery #amasty-main-container'
-        ],
-        optionTypes: {
-            dropdown: 'select.product-custom-option',
-            radio: 'input[type="radio"].product-custom-option',
-            checkbox: 'input[type="checkbox"].product-custom-option'
-        }
-    };
+    /**
+     * The addresses of the badges of an option and its values.
+     *
+     * @typedef {Object} OptionBadges
+     * @property {String} [badge]
+     * @property {Object.<String, String>} [values]
+     */
 
     $.widget('mage.productOptionsBadge', {
-        options: globalOptions,
-
-        _create: function createProductOptionsBadge() {
+        options: {
+            config: {},
+            parentSelector: '.column.main',
+            galleryPlaceholderSelector: '[data-gallery-role=gallery-placeholder]',
+            galleryLoadedEventName: 'gallery:loaded amasty_gallery:loaded',
+            galleryIdentifier: [
+                '.gallery-placeholder .fotorama__stage',
+                '.gallery-placeholder #amasty-main-container'
+            ],
+            optionSelector: '.product-custom-option[name]',
+            maxBadges: 5
         },
 
-        _init: function initProductOptionsBadge() {
-            const self = this;
+        /**
+         * Shows the badges after each change of an option, and as soon as the gallery is loaded.
+         *
+         * @private
+         */
+        _create: function () {
+            const render = this._render.bind(this);
 
-            $(self.options.galleryPlaceholderSelector, self.options.parentSelector).on(self.options.galleryLoadedEventName, function() {
-                self.handleAll();
+            this.element.on('change', this.options.optionSelector, render);
 
-                const observer = new MutationObserver(function(mutations) {
-                    $.each(mutations, function(key, mutation) {
-                        $.each(mutation.addedNodes, function(key, addedNode) {
-                            if ($(addedNode).attr('id') === 'amasty-main-image') {
-                                self.handleAll();
-                            }
-                        });
-                    });
+            $(this.options.galleryPlaceholderSelector, this.options.parentSelector).on(
+                this.options.galleryLoadedEventName,
+                () => {
+                    render();
+                    this._observeAmastyGallery();
+                }
+            );
+
+            render();
+        },
+
+        /**
+         * Shows the badges again if the gallery of Amasty replaces its image.
+         *
+         * @private
+         */
+        _observeAmastyGallery: function () {
+            const container = document.querySelector('#amasty-main-container');
+
+            if (container && !this.amastyObserver) {
+                this.amastyObserver = new MutationObserver((mutations) => {
+                    if (mutations.some((mutation) => $(mutation.addedNodes).is('#amasty-main-image'))) {
+                        this._render();
+                    }
                 });
 
-                const amastyContainer = document.querySelector('#amasty-main-container');
-                if (amastyContainer) {
-                    observer.observe(document.querySelector('#amasty-main-container'), {
-                        subtree: true,
-                        childList: true,
-                    });
-                }
+                this.amastyObserver.observe(container, { childList: true, subtree: true });
+            }
+        },
+
+        /**
+         * Replaces the shown badges by those of the current selection.
+         *
+         * @private
+         */
+        _render: function () {
+            const parent = $(this.options.parentSelector),
+                badges = this._getBadges().slice(0, this.options.maxBadges);
+
+            parent.find('.product-option-badges').remove();
+
+            if (badges.length > 0) {
+                parent.find(this.options.galleryIdentifier.join(',')).append(
+                    $('<div>', { class: 'product-option-badges' }).append(
+                        badges.map((url) => $('<div>', { class: 'product-option-badge' }).append(
+                            $('<img>', { alt: '', class: 'product-option-badge-image', src: url })
+                        ))
+                    )
+                );
+            }
+        },
+
+        /**
+         * Returns the addresses of the badges of the current selection, in the order of the options.
+         *
+         * @return {String[]}
+         * @private
+         */
+        _getBadges: function () {
+            const selection = new Map();
+
+            this.element.find(this.options.optionSelector).each((index, field) => {
+                const optionId = priceUtils.findOptionId(field);
+
+                selection.set(optionId, (selection.get(optionId) || []).concat(this._getValues($(field))));
             });
 
-            domReady(function() {
-                $.each(self.options.optionTypes, function(type, selector) {
-                    $(selector, self.element).on('change', function() {
-                        self.handleOptionChange(type, $(this));
-                    })
-                });
-            });
+            return Array.from(selection).flatMap(([optionId, values]) => this._getOptionBadges(optionId, values));
         },
 
-        handleAll: function handleAll() {
-            const self = this;
+        /**
+         * Returns the badges of the selected values of an option, or else the badge of the option itself.
+         *
+         * @param {String} optionId
+         * @param {String[]} values
+         *
+         * @return {String[]}
+         * @private
+         */
+        _getOptionBadges: function (optionId, values) {
+            const config = this._getOptionConfig(optionId),
+                badges = values.map((value) => (config.values || {})[value]).filter(Boolean);
 
-            $.each(self.options.optionTypes, function(type, selector) {
-                $(selector, self.element).on('change', function() {
-                    self.handleOptionChange(type, $(this));
-                })
-            });
+            return badges.length === 0 && values.length > 0 && config.badge ? [config.badge] : badges;
         },
 
-        handleOptionChange: function handleOptionChange(type, inputElement) {
-            const self = this;
-
-            if (type === 'dropdown') {
-                self.handleDropdown(inputElement);
-            } else if (type === 'radio') {
-                self.handleRadio(inputElement);
-            } else if (type === 'checkbox') {
-                self.handleCheckbox(inputElement);
-            }
+        /**
+         * Returns the addresses of the badges of an option.
+         *
+         * @param {String} optionId
+         *
+         * @return {OptionBadges}
+         * @private
+         */
+        _getOptionConfig: function (optionId) {
+            return this.options.config[optionId] || {};
         },
 
-        handleDropdown: function handleDropdown(selectElement) {
-            const self = this;
-
-            const optionId = utils.findOptionId(selectElement);
-
-            if (optionId) {
-                const isMultiSelect = selectElement.attr('multiple');
-
-                if (isMultiSelect) {
-                    let optionValueIds = selectElement.val();
-
-                    if (! Array.isArray(optionValueIds)) {
-                        optionValueIds = [optionValueIds];
-                    }
-
-                    const currentOverlayElements =
-                        $('.product_custom_option_overlay[data-option-id="' + optionId + '"]');
-
-                    currentOverlayElements.each(function() {
-                        const currentOptionValueId = $(this).data('option-value-id');
-
-                        if ($.inArray(currentOptionValueId, optionValueIds) === -1) {
-                            self.remove(optionId, currentOptionValueId);
-                        }
-                    });
-
-                    $.each(optionValueIds, function(index, optionValueId) {
-                        self.add(optionId, optionValueId, true);
-                    });
-                } else {
-                    self.remove(optionId);
-
-                    const optionValueId = selectElement.val();
-
-                    if (optionValueId) {
-                        self.add(optionId, optionValueId, false);
-                    }
-                }
-            }
-
-            self.adjust();
-        },
-
-        handleRadio: function handleRadio(inputElement) {
-            const self = this;
-
-            if (inputElement.is(':checked')) {
-                const optionId = utils.findOptionId(inputElement);
-
-                if (optionId) {
-                    self.remove(optionId);
-
-                    const optionValueId = inputElement.val();
-
-                    if (optionValueId) {
-                        self.add(optionId, optionValueId, false);
-                    }
-                }
-
-                self.adjust();
-            }
-        },
-
-        handleCheckbox: function handleRadio(inputElement) {
-            const self = this;
-
-            const optionId = utils.findOptionId(inputElement);
-
-            if (optionId) {
-                const optionValueId = inputElement.val();
-
-                if (optionValueId) {
-                    if (inputElement.is(':checked')) {
-                        self.add(optionId, optionValueId, true);
-                    } else {
-                        self.remove(optionId, optionValueId);
-                    }
-
-                    self.adjust();
-                }
-            }
-        },
-
-        add: function addProductOptionsBadge(optionId, optionValueId, isMultiSelect) {
-            const self = this;
-
-            const optionConfig = self.options.config[optionId];
-
-            if (optionConfig) {
-                const optionValuesConfig = optionConfig.values;
-
-                if (optionValuesConfig) {
-                    const optionValueBadgeUrl = optionValuesConfig[optionValueId];
-
-                    if (optionValueBadgeUrl) {
-                        $.each(self.getGalleryIdentifier(), function(key, identifier) {
-                            $(identifier, self.options.parentSelector).each(function() {
-                                const imageElement = $(this);
-
-                                const overlayElementId = isMultiSelect ?
-                                    'product-custom-option-overlay-' + optionId + '-' + optionValueId :
-                                    'product-custom-option-overlay-' + optionId;
-
-                                const overlayElement = $('<div>', {
-                                    id: overlayElementId,
-                                    class: 'product_custom_option_overlay',
-                                    'data-option-id': optionId,
-                                    'data-option-value-id': optionValueId
-                                });
-                                overlayElement.appendTo(imageElement);
-
-                                const overlayImageElement = $('<img>', {
-                                    src: optionValueBadgeUrl,
-                                    class: 'product_custom_option_overlay_image'
-                                });
-                                overlayImageElement.appendTo(overlayElement);
-                            });
-                        });
-                    }
-                }
-            }
-        },
-
-        getGalleryIdentifier: function getGalleryIdentifier() {
-            return this.options.galleryIdentifier;
-        },
-
-        remove: function removeProductOptionsBadge(optionId, optionValueId) {
-            if (optionValueId) {
-                $('#product-custom-option-overlay-' + optionId + '-' + optionValueId).each(function() {
-                    $(this).remove();
-                });
-            } else {
-                $('#product-custom-option-overlay-' + optionId).each(function() {
-                    $(this).remove();
-                });
-            }
-        },
-
-        adjust: function adjustProductOptionsBadge() {
-            let overlayCount = 0;
-
-            $.each($('.product_custom_option_overlay').get().reverse(), function() {
-                const overlayElement = $(this);
-                overlayElement.removeClass('product_custom_option_overlay-1');
-                overlayElement.removeClass('product_custom_option_overlay-2');
-                overlayElement.removeClass('product_custom_option_overlay-3');
-                overlayElement.removeClass('product_custom_option_overlay-4');
-                overlayElement.removeClass('product_custom_option_overlay-5');
-
-                overlayCount++;
-
-                if (overlayCount <= 5) {
-                    overlayElement.addClass('product_custom_option_overlay-' + overlayCount);
-                    overlayElement.show();
-                } else {
-                    overlayElement.hide();
-                }
-            });
+        /**
+         * Returns the entered or selected values of a field.
+         *
+         * @param {jQuery} field
+         *
+         * @return {String[]}
+         * @private
+         */
+        _getValues: function (field) {
+            return field.is(':radio:not(:checked),:checkbox:not(:checked)') ? [] :
+                [].concat(field.val()).filter(Boolean);
         }
     });
 

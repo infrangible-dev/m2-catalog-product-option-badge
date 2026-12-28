@@ -2,111 +2,97 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CatalogProductOptionBadge\Controller\Adminhtml\Image;
 
 use FeWeDev\Base\Arrays;
+use Infrangible\CatalogProductOptionBadge\Model\ImageUploader;
 use Infrangible\Core\Controller\Adminhtml\Json;
 use Infrangible\Core\Helper\Stores;
-use Magento\Catalog\Model\ImageUploader;
-use Magento\Framework\App\Action\Context;
+use Magento\Backend\App\Action\Context;
+use Magento\Framework\App\Action\HttpPostActionInterface;
+use Magento\Framework\App\Request\Http;
+use Magento\Framework\App\ResponseInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Psr\Log\LoggerInterface;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Uploads the badge of an option or an option value.
  */
-class Upload extends Json
+class Upload extends Json implements HttpPostActionInterface
 {
-    /** @var ImageUploader */
-    protected $imageUploader;
+    public const ADMIN_RESOURCE = 'Magento_Catalog::products';
 
-    /** @var Stores */
-    protected $storeHelper;
-
+    /**
+     * @param Arrays $arrays
+     * @param \FeWeDev\Base\Json $json
+     * @param Context $context
+     * @param LoggerInterface $logging
+     * @param ImageUploader $imageUploader
+     * @param Stores $storeHelper
+     */
     public function __construct(
         Arrays $arrays,
         \FeWeDev\Base\Json $json,
         Context $context,
         LoggerInterface $logging,
-        ImageUploader $imageUploader,
-        Stores $storeHelper
+        protected ImageUploader $imageUploader,
+        protected Stores $storeHelper
     ) {
-        parent::__construct(
-            $arrays,
-            $json,
-            $context,
-            $logging
-        );
-
-        $this->imageUploader = $imageUploader;
-        $this->storeHelper = $storeHelper;
+        parent::__construct($arrays, $json, $context, $logging);
     }
 
-    public function execute()
+    /**
+     * Saves the image, and returns its description for the form.
+     *
+     * @return ResponseInterface
+     * @throws \Exception
+     */
+    public function execute(): ResponseInterface
     {
-        foreach ($_FILES as $fileId => $fileInfo) {
-            foreach (['name', 'full_path', 'type', 'tmp_name', 'error', 'size'] as $key) {
-                if (array_key_exists(
-                    $key,
-                    $fileInfo
-                )) {
-                    $fileInfoKey = $fileInfo[ $key ];
-
-                    if (array_key_exists(
-                        'options',
-                        $fileInfoKey
-                    )) {
-                        foreach ($fileInfoKey[ 'options' ] as $options) {
-                            if (array_key_exists(
-                                'values',
-                                $options
-                            )) {
-                                foreach ($options[ 'values' ] as $value) {
-                                    if (array_key_exists(
-                                        'badge',
-                                        $value
-                                    )) {
-                                        $_FILES[ $fileId ][ $key ] = $value[ 'badge' ];
-                                    }
-                                }
-                            } elseif (array_key_exists(
-                                'image',
-                                $options
-                            )) {
-                                $_FILES[ $fileId ][ $key ] = $options[ 'image' ];
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        $request = $this->getRequest();
+        $files = $request instanceof Http ? $request->getFiles() : null;
+        $file = $files instanceof \Traversable ? $this->getFile(iterator_to_array($files)) : null;
 
         try {
-            $fileIds = array_keys($_FILES);
-            $fileId = reset($fileIds);
+            if ($file === null) {
+                throw new LocalizedException(__('Please upload an image in the format JPG, PNG or GIF.'));
+            }
 
-            $result = $this->imageUploader->saveFileToTmpDir($fileId);
-            $imageName = $this->imageUploader->moveFileFromTmp(
-                $result[ 'name' ],
-                true
-            );
+            $image = $this->imageUploader->save($file);
 
             $this->setResponseValues(
-                [
-                    'name' => basename($imageName),
-                    'full_path' => $imageName,
-                    'type' => $result[ 'type' ],
-                    'tmp_name' => $imageName,
-                    'error' => $result[ 'error' ],
-                    'size' => $result[ 'size' ],
-                    'file' => basename($imageName),
-                    'url' => $this->storeHelper->getMediaUrl() . $imageName,
-                ]
+                $image + ['error' => 0, 'url' => $this->storeHelper->getMediaUrl() . $image['full_path']]
             );
         } catch (LocalizedException $exception) {
             $this->setResponseValues(['error' => $exception->getMessage(), 'errorcode' => $exception->getCode()]);
         }
+
+        return $this->getResponse();
+    }
+
+    /**
+     * Returns the uploaded file, which is nested like the name of its field in the form.
+     *
+     * @param array $files
+     * @phpstan-param array<int|string, mixed> $files
+     *
+     * @return array|null
+     * @phpstan-return array<int|string, mixed>|null
+     */
+    private function getFile(array $files): ?array
+    {
+        if (isset($files['tmp_name'])) {
+            return $files;
+        }
+
+        $files = reset($files);
+
+        return is_array($files) ? $this->getFile($files) : null;
     }
 }

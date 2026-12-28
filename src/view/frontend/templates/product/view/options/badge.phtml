@@ -3,23 +3,20 @@
 declare(strict_types=1);
 
 use Infrangible\CatalogProductOptionBadge\Block\Product\View\Options\Badge;
-use Magento\Framework\View\TemplateEngine\Php;
 
 /**
  * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
  */
 
-/** @var Php $this */
 /** @var Badge $block */
 ?>
-
 <script type="text/x-magento-init">
     {
         "#product-options-wrapper": {
             "productOptionsBadge": {
-                "config": <?= /* @noEscape */ $block->getOptionsConfig(); ?>
+                "config": <?= /* @noEscape */ $block->getOptionsConfig() ?>
             }
         }
     }

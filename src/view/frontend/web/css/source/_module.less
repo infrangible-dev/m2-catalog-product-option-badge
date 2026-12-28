@@ -1,226 +1,48 @@
 /**
  * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
  */
 
+@product-option-badge__border-color: #888;
+
 & when (@media-common = true) {
-    .gallery-placeholder {
-        .fotorama {
-            .fotorama__stage {
-                .fotorama__stage__shaft {
-                    .product_custom_option_overlay {
-                        position: absolute;
-                        bottom: 10px;
-                        width: 100px;
-                        height: 100px;
-                        opacity: 1;
-                        transition: .3s ease;
-                        z-index: 901;
+    .product-option-badges {
+        bottom: 10px;
+        display: flex;
+        flex-flow: row-reverse wrap-reverse;
+        gap: 10px;
+        left: 10px;
+        pointer-events: none;
+        position: absolute;
+        right: 10px;
+        z-index: 901;
+    }
 
-                        img.product_custom_option_overlay_image {
-                            opacity: 1;
-                            border-radius: 50%;
-                            border: 1px solid #888;
-                            width: 98px;
-                            height: 98px;
-                        }
-                    }
+    .product-option-badge {
+        height: 100px;
+        width: 100px;
+    }
 
-                    .product_custom_option_overlay-1 {
-                        right: 10px;
-                    }
-
-                    .product_custom_option_overlay-2 {
-                        right: 120px;
-                    }
-
-                    .product_custom_option_overlay-3 {
-                        right: 230px;
-                    }
-
-                    .product_custom_option_overlay-4 {
-                        right: 340px;
-                    }
-
-                    .product_custom_option_overlay-5 {
-                        right: 450px;
-                    }
-                }
-            }
-        }
-
-        #amasty-gallery {
-            #amasty-main-container {
-                .product_custom_option_overlay {
-                    position: absolute;
-                    bottom: 10px;
-                    width: 100px;
-                    height: 100px;
-                    opacity: 1;
-                    transition: .3s ease;
-
-                    img.product_custom_option_overlay_image {
-                        opacity: 1;
-                        border-radius: 50%;
-                        border: 1px solid #888;
-                        width: 98px;
-                        height: 98px;
-                    }
-                }
-
-                .product_custom_option_overlay-1 {
-                    right: 10px;
-                }
-
-                .product_custom_option_overlay-2 {
-                    right: 120px;
-                }
-
-                .product_custom_option_overlay-3 {
-                    right: 230px;
-                }
-
-                .product_custom_option_overlay-4 {
-                    right: 340px;
-                }
-
-                .product_custom_option_overlay-5 {
-                    right: 450px;
-                }
-            }
-        }
+    .product-option-badge-image {
+        border: 1px solid @product-option-badge__border-color;
+        border-radius: 50%;
+        box-sizing: border-box;
+        height: 100%;
+        width: 100%;
     }
 }
 
 .media-width(@extremum, @break) when (@extremum = 'max') and (@break = @screen__l) {
-    .gallery-placeholder {
-        .fotorama {
-            .fotorama__stage {
-                .fotorama__stage__frame {
-                    .product_custom_option_overlay {
-                        width: 80px;
-                        height: 80px;
-
-                        img.product_custom_option_overlay_image {
-                            width: 78px;
-                            height: 78px;
-                        }
-                    }
-
-                    .product_custom_option_overlay-2 {
-                        right: 100px;
-                    }
-
-                    .product_custom_option_overlay-3 {
-                        right: 190px;
-                    }
-
-                    .product_custom_option_overlay-4 {
-                        right: 280px;
-                    }
-
-                    .product_custom_option_overlay-5 {
-                        right: 370px;
-                    }
-                }
-            }
-        }
-
-        #amasty-gallery {
-            #amasty-main-container {
-                .product_custom_option_overlay {
-                    width: 80px;
-                    height: 80px;
-
-                    img.product_custom_option_overlay_image {
-                        width: 78px;
-                        height: 78px;
-                    }
-                }
-
-                .product_custom_option_overlay-2 {
-                    right: 100px;
-                }
-
-                .product_custom_option_overlay-3 {
-                    right: 190px;
-                }
-
-                .product_custom_option_overlay-4 {
-                    right: 280px;
-                }
-
-                .product_custom_option_overlay-5 {
-                    right: 370px;
-                }
-            }
-        }
+    .product-option-badge {
+        height: 80px;
+        width: 80px;
     }
 }
 
 .media-width(@extremum, @break) when (@extremum = 'max') and (@break = @screen__m) {
-    .gallery-placeholder {
-        .fotorama {
-            .fotorama__stage {
-                .fotorama__stage__frame {
-                    .product_custom_option_overlay {
-                        width: 60px;
-                        height: 60px;
-
-                        img.product_custom_option_overlay_image {
-                            width: 58px;
-                            height: 58px;
-                        }
-                    }
-
-                    .product_custom_option_overlay-2 {
-                        right: 80px;
-                    }
-
-                    .product_custom_option_overlay-3 {
-                        right: 150px;
-                    }
-
-                    .product_custom_option_overlay-4 {
-                        right: 220px;
-                    }
-
-                    .product_custom_option_overlay-5 {
-                        right: 290px;
-                    }
-                }
-            }
-        }
-
-        #amasty-gallery {
-            #amasty-main-container {
-                .product_custom_option_overlay {
-                    width: 60px;
-                    height: 60px;
-
-                    img.product_custom_option_overlay_image {
-                        width: 58px;
-                        height: 58px;
-                    }
-                }
-
-                .product_custom_option_overlay-2 {
-                    right: 80px;
-                }
-
-                .product_custom_option_overlay-3 {
-                    right: 150px;
-                }
-
-                .product_custom_option_overlay-4 {
-                    right: 220px;
-                }
-
-                .product_custom_option_overlay-5 {
-                    right: 290px;
-                }
-            }
-        }
+    .product-option-badge {
+        height: 60px;
+        width: 60px;
     }
 }

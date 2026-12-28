@@ -2,89 +2,101 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CatalogProductOptionBadge\Plugin\Catalog\Ui\DataProvider\Product\Form\Modifier;
 
 use FeWeDev\Base\Arrays;
+use Infrangible\CatalogProductOptionBadge\Model\Badge;
+use Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\CustomOptions as CustomOptionsModifier;
+use Magento\Framework\Phrase;
 use Magento\Ui\Component\Form\Element\DataType\Text;
 use Magento\Ui\Component\Form\Field;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Adds the fields for the badges to the options and their values in the product form.
  */
 class CustomOptions
 {
-    public const FIELD_BADGE_NAME = 'badge';
-
-    /** @var Arrays */
-    protected $arrays;
-
-    public function __construct(Arrays $arrays)
+    /**
+     * @param Arrays $arrays
+     */
+    public function __construct(protected Arrays $arrays)
     {
-        $this->arrays = $arrays;
     }
 
     /**
+     * Adds both fields.
+     *
+     * @param CustomOptionsModifier $subject
+     * @param array $meta
+     *
+     * @phpstan-param array<int|string, mixed> $meta
+     *
+     * @return array
+     * @phpstan-return array<int|string, mixed>
+     *
      * @noinspection PhpUnusedParameterInspection
      */
-    public function afterModifyMeta(
-        \Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\CustomOptions $subject,
-        array $meta
-    ): array {
-        $meta = $this->arrays->addDeepValue(
-            $meta,
-            [
-                \Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\CustomOptions::GROUP_CUSTOM_OPTIONS_NAME,
-                'children',
-                \Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\CustomOptions::GRID_OPTIONS_NAME,
-                'children',
-                'record',
-                'children',
-                \Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\CustomOptions::CONTAINER_OPTION,
-                'children',
-                \Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\CustomOptions::CONTAINER_COMMON_NAME,
-                'children',
-                static::FIELD_BADGE_NAME
-            ],
-            $this->getBadgeFieldConfig(90)
-        );
+    public function afterModifyMeta(CustomOptionsModifier $subject, array $meta): array
+    {
+        $optionPath = [
+            CustomOptionsModifier::GROUP_CUSTOM_OPTIONS_NAME,
+            'children',
+            CustomOptionsModifier::GRID_OPTIONS_NAME,
+            'children',
+            'record',
+            'children',
+            CustomOptionsModifier::CONTAINER_OPTION,
+            'children'
+        ];
 
         return $this->arrays->addDeepValue(
-            $meta,
+            $this->arrays->addDeepValue(
+                $meta,
+                [...$optionPath, CustomOptionsModifier::CONTAINER_COMMON_NAME, 'children', Badge::FIELD_NAME],
+                $this->getBadgeFieldConfig(90, __('Shown if no selected value has a badge.'))
+            ),
             [
-                \Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\CustomOptions::GROUP_CUSTOM_OPTIONS_NAME,
-                'children',
-                \Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\CustomOptions::GRID_OPTIONS_NAME,
-                'children',
-                'record',
-                'children',
-                \Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\CustomOptions::CONTAINER_OPTION,
-                'children',
-                \Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\CustomOptions::GRID_TYPE_SELECT_NAME,
+                ...$optionPath,
+                CustomOptionsModifier::GRID_TYPE_SELECT_NAME,
                 'children',
                 'record',
                 'children',
-                static::FIELD_BADGE_NAME
+                Badge::FIELD_NAME
             ],
             $this->getBadgeFieldConfig(110)
         );
     }
 
-    protected function getBadgeFieldConfig(int $sortOrder): array
+    /**
+     * Returns the configuration of the upload field.
+     *
+     * @param int $sortOrder
+     * @param Phrase|null $notice
+     *
+     * @return array<string, mixed>
+     */
+    protected function getBadgeFieldConfig(int $sortOrder, ?Phrase $notice = null): array
     {
         return [
             'arguments' => [
                 'data' => [
                     'config' => [
                         'label'             => __('Badge'),
+                        'notice'            => $notice,
                         'componentType'     => Field::NAME,
-                        'dataScope'         => static::FIELD_BADGE_NAME,
+                        'dataScope'         => Badge::FIELD_NAME,
                         'dataType'          => Text::NAME,
                         'sortOrder'         => $sortOrder,
                         'formElement'       => 'imageUploader',
                         'elementTmpl'       => 'ui/form/element/uploader/image',
                         'previewTmpl'       => 'Magento_Catalog/image-preview',
+                        'allowedExtensions' => 'jpg jpeg png gif',
                         'uploaderConfig'    => [
                             'url' => 'product_option_badge/image/upload'
                         ],
