@@ -14,6 +14,7 @@ use FeWeDev\Base\Arrays;
 use FeWeDev\Base\Json;
 use FeWeDev\Base\Variables;
 use Infrangible\CatalogProductOptionBadge\Model\Badge;
+use Infrangible\Core\Helper\MediaImage;
 use Infrangible\Core\Helper\Stores;
 use Magento\Framework\DataObject;
 use PHPUnit\Framework\TestCase;
@@ -126,6 +127,9 @@ class BadgeTest extends TestCase
 
         $variables = new Variables();
 
-        return new Badge(new Arrays($variables), new Json($variables), $variables, $storeHelper);
+        return new Badge(
+            new MediaImage(new Arrays($variables), new Json($variables), $variables, $storeHelper),
+            $variables
+        );
     }
 }

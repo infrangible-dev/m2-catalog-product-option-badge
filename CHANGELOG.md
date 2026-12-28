@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.1
+
+### Changed
+
+- The upload and the conversion of the images are part of `infrangible/m2-core` 5.0.13. The class
+  `Infrangible\CatalogProductOptionBadge\Model\ImageUploader` is replaced by `Infrangible\Core\Model\ImageUploader`.
+
 ## 2.0.0
 
 ### Breaking changes

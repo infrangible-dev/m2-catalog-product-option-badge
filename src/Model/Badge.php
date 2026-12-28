@@ -10,34 +10,23 @@ declare(strict_types=1);
 
 namespace Infrangible\CatalogProductOptionBadge\Model;
 
-use FeWeDev\Base\Arrays;
-use FeWeDev\Base\Json;
 use FeWeDev\Base\Variables;
-use Infrangible\Core\Helper\Stores;
+use Infrangible\Core\Helper\MediaImage;
 use Magento\Framework\DataObject;
 
 /**
  * Converts the badges of options and option values between the database and the form.
- *
- * The database contains the description of the image as JSON, and the form a list with this description. The address is
- * not saved, because it can change.
  */
 class Badge
 {
     public const FIELD_NAME = 'badge';
 
     /**
-     * @param Arrays $arrays
-     * @param Json $json
+     * @param MediaImage $mediaImage
      * @param Variables $variables
-     * @param Stores $storeHelper
      */
-    public function __construct(
-        protected Arrays $arrays,
-        protected Json $json,
-        protected Variables $variables,
-        protected Stores $storeHelper
-    ) {
+    public function __construct(protected MediaImage $mediaImage, protected Variables $variables)
+    {
     }
 
     /**
@@ -51,18 +40,9 @@ class Badge
     {
         $badge = $object->getData(self::FIELD_NAME);
 
-        if (! is_string($badge)) {
-            return;
+        if (is_string($badge)) {
+            $object->setData(self::FIELD_NAME, $this->mediaImage->decode($badge));
         }
-
-        $badge = $this->json->decode($badge);
-        $path = is_array($badge) ? $this->getPath($badge) : '';
-
-        $object->setData(
-            self::FIELD_NAME,
-            is_array($badge) && $path !== '' ?
-                [['full_path' => $path, 'url' => $this->storeHelper->getMediaUrl() . $path] + $badge] : null
-        );
     }
 
     /**
@@ -74,24 +54,9 @@ class Badge
      */
     public function beforeSave(DataObject $object): void
     {
-        $badge = $object->getData(self::FIELD_NAME);
+        $badge = $this->mediaImage->encode($object->getData(self::FIELD_NAME));
 
-        if (is_string($badge) && $badge !== '') {
-            return;
-        }
-
-        if (is_array($badge) && ! $this->arrays->isAssociative($badge)) {
-            $badge = reset($badge);
-        }
-
-        $path = is_array($badge) ? $this->getPath($badge) : '';
-
-        $object->setData(
-            self::FIELD_NAME,
-            is_array($badge) && $path !== '' ? $this->json->encode(
-                ['full_path' => $path] + array_intersect_key($badge, array_flip(['name', 'type', 'size', 'file']))
-            ) : null
-        );
+        $object->setData(self::FIELD_NAME, $badge === '' ? null : $badge);
     }
 
     /**
@@ -107,27 +72,5 @@ class Badge
         $badge = is_array($badge) ? reset($badge) : null;
 
         return is_array($badge) && isset($badge['url']) ? $this->variables->stringValue($badge['url']) : null;
-    }
-
-    /**
-     * Returns the path of the image in the media directory.
-     *
-     * Images of the media gallery only have an address.
-     *
-     * @param array $badge
-     * @phpstan-param array<int|string, mixed> $badge
-     *
-     * @return string
-     */
-    private function getPath(array $badge): string
-    {
-        $path = $this->variables->stringValueOrDefault($badge['full_path'] ?? '');
-
-        if ($path === '') {
-            $url = $this->variables->stringValueOrDefault($badge['url'] ?? '');
-            $path = preg_match('#(?:^|/)(?:media/|(?=wysiwyg/))(.+)$#', $url, $matches) === 1 ? $matches[1] : '';
-        }
-
-        return $path;
     }
 }

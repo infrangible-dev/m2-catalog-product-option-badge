@@ -10,89 +10,22 @@ declare(strict_types=1);
 
 namespace Infrangible\CatalogProductOptionBadge\Controller\Adminhtml\Image;
 
-use FeWeDev\Base\Arrays;
-use Infrangible\CatalogProductOptionBadge\Model\ImageUploader;
-use Infrangible\Core\Controller\Adminhtml\Json;
-use Infrangible\Core\Helper\Stores;
-use Magento\Backend\App\Action\Context;
-use Magento\Framework\App\Action\HttpPostActionInterface;
-use Magento\Framework\App\Request\Http;
-use Magento\Framework\App\ResponseInterface;
-use Magento\Framework\Exception\LocalizedException;
-use Psr\Log\LoggerInterface;
+use Infrangible\Core\Controller\Adminhtml\ImageUpload;
 
 /**
  * Uploads the badge of an option or an option value.
  */
-class Upload extends Json implements HttpPostActionInterface
+class Upload extends ImageUpload
 {
     public const ADMIN_RESOURCE = 'Magento_Catalog::products';
 
     /**
-     * @param Arrays $arrays
-     * @param \FeWeDev\Base\Json $json
-     * @param Context $context
-     * @param LoggerInterface $logging
-     * @param ImageUploader $imageUploader
-     * @param Stores $storeHelper
-     */
-    public function __construct(
-        Arrays $arrays,
-        \FeWeDev\Base\Json $json,
-        Context $context,
-        LoggerInterface $logging,
-        protected ImageUploader $imageUploader,
-        protected Stores $storeHelper
-    ) {
-        parent::__construct($arrays, $json, $context, $logging);
-    }
-
-    /**
-     * Saves the image, and returns its description for the form.
+     * Returns the directory of the images in the media directory.
      *
-     * @return ResponseInterface
-     * @throws \Exception
+     * @return string
      */
-    public function execute(): ResponseInterface
+    protected function getDirectory(): string
     {
-        $request = $this->getRequest();
-        $files = $request instanceof Http ? $request->getFiles() : null;
-        $file = $files instanceof \Traversable ? $this->getFile(iterator_to_array($files)) : null;
-
-        try {
-            if ($file === null) {
-                throw new LocalizedException(__('Please upload an image in the format JPG, PNG or GIF.'));
-            }
-
-            $image = $this->imageUploader->save($file);
-
-            $this->setResponseValues(
-                $image + ['error' => 0, 'url' => $this->storeHelper->getMediaUrl() . $image['full_path']]
-            );
-        } catch (LocalizedException $exception) {
-            $this->setResponseValues(['error' => $exception->getMessage(), 'errorcode' => $exception->getCode()]);
-        }
-
-        return $this->getResponse();
-    }
-
-    /**
-     * Returns the uploaded file, which is nested like the name of its field in the form.
-     *
-     * @param array $files
-     * @phpstan-param array<int|string, mixed> $files
-     *
-     * @return array|null
-     * @phpstan-return array<int|string, mixed>|null
-     */
-    private function getFile(array $files): ?array
-    {
-        if (isset($files['tmp_name'])) {
-            return $files;
-        }
-
-        $files = reset($files);
-
-        return is_array($files) ? $this->getFile($files) : null;
+        return 'wysiwyg/custom_options';
     }
 }
