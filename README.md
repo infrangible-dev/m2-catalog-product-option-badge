@@ -25,6 +25,12 @@ best.
 - The images are saved in the media directory `wysiwyg/custom_options`. Removing a badge does not delete the image.
 - Admin users need the permission for products to upload images.
 
+## Hyvä
+
+For stores with a Hyvä theme, install
+[Infrangible Catalog Product Option Badge Hyvä](https://www.infrangible.dev/modules/catalog-product-option-badge-hyva)
+(`infrangible/m2-catalog-product-option-badge-hyva`) as well.
+
 ## Requirements
 
 - Magento Open Source or Adobe Commerce 2.4.6 or newer
